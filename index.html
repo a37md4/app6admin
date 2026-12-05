@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم المدير | تراخيص منظومة المدرس الذكي Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 bg-slate-100">
+
+    <!-- واجهة الإدارة الرئيسية (تفتح مباشرة بدون رمز دخول) -->
+    <div id="admin-main-dashboard" class="max-w-6xl mx-auto p-4 md:p-6 space-y-5">
+        <!-- الهيدر -->
+        <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-amber-400/15 text-amber-400 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div>
+                    <h1 class="text-base md:text-lg font-black">إدارة رموز التفعيل واشتراكات الزبائن</h1>
+                    <p id="connected-worker-label" class="text-[11px] text-slate-300 font-mono" dir="ltr">https://smart-teacher-license.a37md300.workers.dev</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="connection-status-badge" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-bold">متصل بالسحابة</span>
+                <button onclick="loadLicensesList()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>تحديث</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="admin-alert-box" class="hidden rounded-2xl p-3.5 text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+        <!-- الإحصائيات السريعة -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <span class="text-xs font-bold text-slate-500">إجمالي الرموز</span>
+                <strong id="stat-total" class="block text-2xl font-black text-slate-900 mt-1">0</strong>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
+                <span class="text-xs font-bold text-emerald-700">النشطة والمفعّلة</span>
+                <strong id="stat-active" class="block text-2xl font-black text-emerald-600 mt-1">0</strong>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+                <span class="text-xs font-bold text-amber-700">بانتظار أول تفعيل</span>
+                <strong id="stat-unused" class="block text-2xl font-black text-amber-600 mt-1">0</strong>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-rose-200 shadow-sm">
+                <span class="text-xs font-bold text-rose-700">موقوفة أو منتهية</span>
+                <strong id="stat-inactive" class="block text-2xl font-black text-rose-600 mt-1">0</strong>
+            </div>
+        </div>
+
+        <!-- نموذج إنشاء رمز تفعيل جديد -->
+        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
+            <h2 class="text-sm font-black text-slate-900 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle text-indigo-600"></i>
+                <span>إنشاء رمز تفعيل جديد لزبون</span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">اسم الزبون / الأستاذ</label>
+                    <input id="new-customer-name" type="text" placeholder="مثال: أ. محمد علي"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">رقم الهاتف / ملاحظة</label>
+                    <input id="new-customer-phone" type="text" placeholder="0770..."
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">نوع الباقة</label>
+                    <select id="new-plan-type" onchange="onPlanTypeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                        <option value="trial">تجريبي (3 أيام)</option>
+                        <option value="monthly" selected>شهري (30 يوماً)</option>
+                        <option value="yearly">سنوي (365 يوماً)</option>
+                        <option value="lifetime">دائم (مدى الحياة)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">المدة بالأيام</label>
+                    <input id="new-duration-days" type="number" value="30" min="1"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">عدد الأجهزة المسموحة</label>
+                    <input id="new-max-devices" type="number" value="1" min="1" max="10"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                </div>
+                <div class="flex items-end">
+                    <button onclick="createNewLicense()" id="btn-create-license"
+                        class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>توليد الرمز</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- جدول الرموز -->
+        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-sm font-black text-slate-900">سجل الرموز الصادرة</h2>
+                <input id="search-licenses-input" type="text" oninput="renderLicensesTable()" placeholder="بحث بالاسم أو الرمز أو الهاتف..."
+                    class="w-full md:w-72 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                            <th class="p-3 font-black">الرمز</th>
+                            <th class="p-3 font-black">الزبون</th>
+                            <th class="p-3 font-black">الباقة</th>
+                            <th class="p-3 font-black">الحالة</th>
+                            <th class="p-3 font-black">الأجهزة</th>
+                            <th class="p-3 font-black">تاريخ الانتهاء</th>
+                            <th class="p-3 font-black text-center">إجراءات التحكم</th>
+                        </tr>
+                    </thead>
+                    <tbody id="licenses-table-body" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const WORKER_URL = "https://smart-teacher-license.a37md300.workers.dev";
+        let allLicenses = [];
+
+        function showError(msg) {
+            const box = document.getElementById('admin-alert-box');
+            if (!msg) {
+                box.classList.add('hidden');
+                box.textContent = '';
+                return;
+            }
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function onPlanTypeChange() {
+            const plan = document.getElementById('new-plan-type').value;
+            const daysInput = document.getElementById('new-duration-days');
+            if (plan === 'trial') daysInput.value = 3;
+            else if (plan === 'monthly') daysInput.value = 30;
+            else if (plan === 'yearly') daysInput.value = 365;
+            else daysInput.value = 0;
+        }
+
+        async function loadLicensesList() {
+            showError('');
+            try {
+                const res = await fetch(`${WORKER_URL}/api/admin/list`);
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    showError(data.message || 'تعذر جلب البيانات من الخادم (تأكد من تحديث ملف worker.js لإزالة شرط كلمة المرور).');
+                    return;
+                }
+                allLicenses = data.licenses || [];
+                renderLicensesTable();
+            } catch (e) {
+                showError('تعذر الاتصال بالخادم السحابي. تحقق من الاتصال بالإنترنت.');
+            }
+        }
+
+        async function createNewLicense() {
+            const customerName = document.getElementById('new-customer-name').value.trim();
+            const phone = document.getElementById('new-customer-phone').value.trim();
+            const plan = document.getElementById('new-plan-type').value;
+            const durationDays = Number(document.getElementById('new-duration-days').value) || 30;
+            const maxDevices = Number(document.getElementById('new-max-devices').value) || 1;
+
+            try {
+                const res = await fetch(`${WORKER_URL}/api/admin/create`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ customerName, phone, plan, durationDays, maxDevices, startOnFirstUse: true })
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                    document.getElementById('new-customer-name').value = '';
+                    document.getElementById('new-customer-phone').value = '';
+                    await loadLicensesList();
+                    copyCode(data.license.code);
+                    alert(`تم إنشاء الرمز بنجاح ونسخه للحافظة:\n${data.license.code}`);
+                } else {
+                    alert(data.message || 'تعذر إنشاء الرمز');
+                }
+            } catch (e) {
+                alert('خطأ في الاتصال بالخادم');
+            }
+        }
+
+        async function updateLicense(code, action, extra = {}) {
+            if (action === 'delete' && !confirm(`هل أنت متأكد من حذف الرمز ${code} نهائياً؟`)) return;
+            try {
+                const res = await fetch(`${WORKER_URL}/api/admin/update`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code, action, ...extra })
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                    await loadLicensesList();
+                } else {
+                    alert(data.message || 'فشل تنفيذ العملية');
+                }
+            } catch (e) {
+                alert('خطأ في الاتصال بالخادم');
+            }
+        }
+
+        function extendLicensePrompt(code) {
+            const days = prompt('كم يوماً تريد إضافته لصلاحية هذا الرمز؟', '30');
+            if (days && Number(days) > 0) {
+                updateLicense(code, 'extend', { days: Number(days) });
+            }
+        }
+
+        function copyCode(code) {
+            navigator.clipboard?.writeText(code).catch(() => {});
+        }
+
+        function renderLicensesTable() {
+            const q = (document.getElementById('search-licenses-input').value || '').trim().toLowerCase();
+            const planMap = { trial: 'تجريبي', monthly: 'شهري', yearly: 'سنوي', lifetime: 'دائم' };
+
+            let activeCount = 0, unusedCount = 0, inactiveCount = 0;
+            allLicenses.forEach(l => {
+                const isExpired = l.plan !== 'lifetime' && l.expiresAt && new Date(l.expiresAt).getTime() < Date.now();
+                if (l.status === 'suspended' || isExpired) inactiveCount++;
+                else if (!l.devices || l.devices.length === 0) unusedCount++;
+                else activeCount++;
+            });
+
+            document.getElementById('stat-total').textContent = allLicenses.length;
+            document.getElementById('stat-active').textContent = activeCount;
+            document.getElementById('stat-unused').textContent = unusedCount;
+            document.getElementById('stat-inactive').textContent = inactiveCount;
+
+            const filtered = allLicenses.filter(l =>
+                !q ||
+                String(l.code || '').toLowerCase().includes(q) ||
+                String(l.customerName || '').toLowerCase().includes(q) ||
+                String(l.phone || '').toLowerCase().includes(q)
+            );
+
+            const tbody = document.getElementById('licenses-table-body');
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400 font-bold">لا توجد رموز مطابقة</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(l => {
+                const isExpired = l.plan !== 'lifetime' && l.expiresAt && new Date(l.expiresAt).getTime() < Date.now();
+                const isSuspended = l.status === 'suspended';
+                let statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-black">نشط</span>';
+                if (isSuspended) statusBadge = '<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-black">موقوف</span>';
+                else if (isExpired) statusBadge = '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-black">منتهي</span>';
+                else if (!l.devices || !l.devices.length) statusBadge = '<span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 font-black">جديد</span>';
+
+                const expText = l.plan === 'lifetime'
+                    ? 'مدى الحياة'
+                    : (l.expiresAt ? new Date(l.expiresAt).toLocaleDateString('ar-IQ') : `يبدأ عند التفعيل (${l.durationDays} يوم)`);
+
+                const usedDev = (l.devices || []).length;
+                const maxDev = l.maxDevices || 1;
+
+                return `<tr class="hover:bg-slate-50">
+                    <td class="p-3 font-mono font-black text-indigo-700" dir="ltr">
+                        <button onclick="copyCode('${l.code}'); alert('تم نسخ الرمز: ${l.code}')" title="نسخ الرمز" class="hover:underline">${l.code}</button>
+                    </td>
+                    <td class="p-3">
+                        <div class="font-bold text-slate-900">${l.customerName || 'بدون اسم'}</div>
+                        <div class="text-[10px] text-slate-500">${l.phone || ''}</div>
+                    </td>
+                    <td class="p-3 font-bold">${planMap[l.plan] || l.plan}</td>
+                    <td class="p-3">${statusBadge}</td>
+                    <td class="p-3 font-bold">${usedDev} / ${maxDev}</td>
+                    <td class="p-3 text-slate-600 font-bold">${expText}</td>
+                    <td class="p-3">
+                        <div class="flex flex-wrap items-center justify-center gap-1.5">
+                            <button onclick="updateLicense('${l.code}', 'toggle_status')" class="px-2.5 py-1.5 rounded-lg ${isSuspended ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'} font-bold text-[10px]">
+                                ${isSuspended ? 'تفعيل' : 'إيقاف'}
+                            </button>
+                            <button onclick="extendLicensePrompt('${l.code}')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 font-bold text-[10px]">
+                                تمديد
+                            </button>
+                            <button onclick="updateLicense('${l.code}', 'reset_devices')" title="فك ارتباط الجهاز لنقل الاشتراك لهاتف آخر" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-800 font-bold text-[10px]">
+                                فك الجهاز
+                            </button>
+                            <button onclick="updateLicense('${l.code}', 'delete')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold text-[10px]">
+                                حذف
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.onload = function() {
+            loadLicensesList();
+        };
+    </script>
+</body>
+</html>
